@@ -239,6 +239,11 @@ button.ivb{cursor:pointer}.ivb.on{background:var(--hi);box-shadow:0 0 0 3px var(
 .b small{font:600 10.5px var(--mono);opacity:.75;margin-left:5px}
 .ttl{font:800 13px var(--mono);color:var(--ink2);margin:2px 0}
 @media(max-width:860px){.rad{grid-template-columns:1fr}.hudr{flex-wrap:wrap;justify-content:flex-end}}
+
+.nbox{margin-top:4px}.nbox .inote{margin-top:8px;animation:popin .3s}
+.ntb{display:inline-flex;align-items:center;gap:6px;border:2px dashed var(--ink3);background:transparent;color:var(--ink3);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;cursor:pointer;min-height:34px}
+.ntb:hover{border-color:var(--bad);color:var(--bad)}.ntb[aria-expanded="true"]{border-style:solid;border-color:var(--bad);color:var(--bad);background:#fff}
+.nav button#nt.on{background:var(--bad)}
 @media(max-width:860px){
  body{overflow:auto}.lay{position:relative;inset:auto;padding:30vh 12px 90px;display:flex;flex-direction:column;gap:22px;pointer-events:auto}
  .slide,.panel,body.hasp .slide{position:relative;left:auto;right:auto;top:auto;transform:none;width:auto;max-height:none}
@@ -251,7 +256,7 @@ button.ivb{cursor:pointer}.ivb.on{background:var(--hi);box-shadow:0 0 0 3px var(
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
 <div id="pins"></div>
-<div class="hud"><span class="t">LAB · INTERVIEW PROBLEMS 1 · → / space to continue · F full screen · N notes</span><div class="hudr"><div class="tmr" id="tmr"><span id="tml">Think</span><b id="tmv">5:00</b><span class="tb"><i id="tmb"></i></span><button type="button" id="tmp" aria-label="Pause timer">❚❚</button><button type="button" id="tmx" aria-label="Stop timer">✕</button></div><div class="xp" id="xp" title="XP earned in this session"><span class="coin"></span><span id="xpn">0 XP</span><span class="lv" id="lvn">Lv 1 · Applicant</span></div></div></div>
+<div class="hud"><span class="t">LAB · INTERVIEW PROBLEMS 1 · → / space to continue · F full screen · N show/hide notes</span><div class="hudr"><div class="tmr" id="tmr"><span id="tml">Think</span><b id="tmv">5:00</b><span class="tb"><i id="tmb"></i></span><button type="button" id="tmp" aria-label="Pause timer">❚❚</button><button type="button" id="tmx" aria-label="Stop timer">✕</button></div><div class="xp" id="xp" title="XP earned in this session"><span class="coin"></span><span id="xpn">0 XP</span><span class="lv" id="lvn">Lv 1 · Applicant</span></div></div></div>
 <div class="lay"><main class="slide win" id="slide" aria-live="polite"></main><aside class="panel win hide" id="panel"><div class="ph" id="ph"></div><div id="pb"></div></aside></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <footer class="chrome"><div class="trail" id="trail" aria-hidden="true"></div><div class="bar" aria-hidden="true"><i id="prog"></i></div><span class="count" id="count">1 / 1</span>
@@ -261,7 +266,7 @@ button.ivb{cursor:pointer}.ivb.on{background:var(--hi);box-shadow:0 0 0 3px var(
 const $=s=>document.querySelector(s);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ================= state, XP, effects ================= */
-const ST={};let XP=0,NOTES=true,BOSS_DEAD=false,AUTO=0,AK=null;const stopAuto=()=>{clearInterval(AUTO);AUTO=0;AK=null};const GOT=new Set();
+const ST={};let XP=0,NOTES=false,BOSS_DEAD=false,AUTO=0,AK=null;const stopAuto=()=>{clearInterval(AUTO);AUTO=0;AK=null};const GOT=new Set();
 const LV=[[0,'Applicant'],[50,'Shortlisted'],[120,'Tech Round'],[200,'Final Round'],[290,'Offer Letter']];
 const lvOf=x=>{let i=0;LV.forEach((l,j)=>{if(x>=l[0])i=j});return i};
 function award(key,n,el){if(GOT.has(key))return;GOT.add(key);const before=lvOf(XP);XP+=n;$('#xpn').textContent=XP+' XP';const L=lvOf(XP);$('#lvn').textContent=`Lv ${L+1} · ${LV[L][1]}`;
@@ -863,7 +868,7 @@ function show(i,atEnd,instant){stopAuto();CH={};NCH={};cur=Math.max(0,Math.min(S
  if(k!=='map'){const ti=Math.max(0,segIdx[ri]-(ri>0?9:0));player.ti=ti;if(instant)player.i=ti}
  document.body.classList.toggle('hasp',!!s.p);setCam(s,instant);dimGoal=s.p&&!NARROW?1:0;
  slideEl.classList.add('out');
- const fill=()=>{slideEl.innerHTML=s.html+(NOTES&&s.n?`<div class="inote"><b>INSTRUCTOR</b>${s.n}</div>`:'');slideEl.scrollTop=0;slideEl.classList.remove('out');
+ const fill=()=>{NOTES=false;$('#nt').classList.remove('on');slideEl.innerHTML=s.html+noteBlock(s);slideEl.scrollTop=0;slideEl.classList.remove('out');
   if(s.p){$('#ph').textContent=s.pt||'';ST.step=step;$('#pb').innerHTML=s.p();CH=NCH;NCH={};panel.scrollTop=0;panel.classList.remove('hide');panel.classList.remove('pop');void panel.offsetWidth;panel.classList.add('pop')}else panel.classList.add('hide');
   applyStep();typeTitle();if(NARROW)scrollTo(0,0)};
  if(reduce||instant)fill();else setTimeout(fill,200);
@@ -872,7 +877,10 @@ function show(i,atEnd,instant){stopAuto();CH={};NCH={};cur=Math.max(0,Math.min(S
 function next(){const s=S[cur];if(s.steps&&step<s.steps){step++;applyStep()}else if(cur<S.length-1)show(cur+1)}
 function prev(){if(step>0){step--;applyStep()}else if(cur>0)show(cur-1,true)}
 $('#next').onclick=next;$('#prev').onclick=prev;
-$('#nt').onclick=()=>{NOTES=!NOTES;const n=slideEl.querySelector('.inote'),s=S[cur];if(n)n.remove();if(NOTES&&s.n)slideEl.insertAdjacentHTML('beforeend',`<div class="inote"><b>INSTRUCTOR</b>${s.n}</div>`)};
+function noteBlock(s){return s.n?`<div class="nbox"><button type="button" class="ntb" data-nt aria-expanded="${NOTES}">${NOTES?'🔓 Hide instructor notes':'🔒 Instructor notes · show'}</button><div class="inote" ${NOTES?'':'hidden'}><b>INSTRUCTOR</b>${s.n}</div></div>`:''}
+function toggleNotes(){const s=S[cur];if(!s.n)return;NOTES=!NOTES;const box=slideEl.querySelector('.nbox');if(box)box.outerHTML=noteBlock(s);$('#nt').classList.toggle('on',NOTES)}
+slideEl.addEventListener('click',e=>{if(e.target.closest('[data-nt]'))toggleNotes()});
+$('#nt').onclick=toggleNotes;
 const fsNo=()=>{const r=$('#fs').getBoundingClientRect();toast('Full screen is blocked here · use the downloaded file',Math.min(r.left,innerWidth-230),r.top-10)};
 $('#fs').onclick=()=>{try{if(document.fullscreenElement){const q=document.exitFullscreen();if(q&&q.catch)q.catch(()=>{});return}if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){fsNo();return}const q=document.documentElement.requestFullscreen();if(q&&q.catch)q.catch(fsNo)}catch(e){fsNo()}};
 addEventListener('unhandledrejection',e=>e.preventDefault());
